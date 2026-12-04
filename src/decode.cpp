@@ -1,4 +1,5 @@
 #include "decode.hpp"
+#include <algorithm>
 #include <cmath>
 
 static constexpr double PI = 3.14159265358979323846;
@@ -119,4 +120,83 @@ std::optional<Velocity> get_velocity(const Msg& m) {
     }
 
     return v;
+}
+
+
+// ---------------------------------------------------------------------------
+// Position (CPR = Compact Position Reporting)
+//
+// Latitude and longitude are each sent as a 17-bit fraction of a "zone".
+// Even frames divide the globe into 60 latitude zones, odd frames into 59.
+// One frame alone is ambiguous (which zone?); an even + odd pair is not.
+// ---------------------------------------------------------------------------
+
+static constexpr double CPR_SCALE = 131072.0;  // 2^17
+
+// Mathematical modulo: result is always in [0, n), even for negative x
+static double cpr_mod(double x, double n) {
+    return x - n * std::floor(x / n);
+}
+
+int cpr_nl(double lat_deg) {
+    double lat = std::fabs(lat_deg);
+    if (lat == 0.0)  return 59;
+    if (lat == 87.0) return 2;
+    if (lat > 87.0)  return 1;
+
+    const double nz = 15.0;  // number of latitude zones between equator and pole
+    double a = 1.0 - std::cos(PI / (2.0 * nz));
+    double b = std::pow(std::cos(PI / 180.0 * lat), 2);
+    return int(std::floor(2.0 * PI / std::acos(1.0 - a / b)));
+}
+
+static bool is_airborne_position(const Msg& m) {
+    if (!is_adsb(m)) return false;
+    int tc = get_tc(m);
+    return (tc >= 9 && tc <= 18) || (tc >= 20 && tc <= 22);
+}
+
+std::optional<Position> get_position(const Msg& even, const Msg& odd, bool odd_is_newer) {
+    // 1. Sanity checks: right message type, right format bit, same aircraft
+    if (!is_airborne_position(even) || !is_airborne_position(odd)) return std::nullopt;
+    if (me(even, 22, 1) != 0 || me(odd, 22, 1) != 1)              return std::nullopt;
+    if (get_icao(even) != get_icao(odd))                           return std::nullopt;
+
+    // 2. Raw CPR values as fractions in [0, 1)
+    double lat_cpr_even = me(even, 23, 17) / CPR_SCALE;
+    double lon_cpr_even = me(even, 40, 17) / CPR_SCALE;
+    double lat_cpr_odd  = me(odd,  23, 17) / CPR_SCALE;
+    double lon_cpr_odd  = me(odd,  40, 17) / CPR_SCALE;
+
+    // 3. Latitude: find the zone index j, then the latitude in each frame
+    const double dlat_even = 360.0 / 60.0;
+    const double dlat_odd  = 360.0 / 59.0;
+
+    double j = std::floor(59.0 * lat_cpr_even - 60.0 * lat_cpr_odd + 0.5);
+
+    double lat_even = dlat_even * (cpr_mod(j, 60.0) + lat_cpr_even);
+    double lat_odd  = dlat_odd  * (cpr_mod(j, 59.0) + lat_cpr_odd);
+
+    // Results come out in [0, 360); southern hemisphere is 270-360
+    if (lat_even >= 270.0) lat_even -= 360.0;
+    if (lat_odd  >= 270.0) lat_odd  -= 360.0;
+
+    // If the two latitudes fall in different longitude-zone bands the pair
+    // can't be combined (the aircraft crossed a boundary between frames)
+    if (cpr_nl(lat_even) != cpr_nl(lat_odd)) return std::nullopt;
+
+    // 4. Longitude: uses the latitude of the newer frame
+    double lat     = odd_is_newer ? lat_odd     : lat_even;
+    double lon_cpr = odd_is_newer ? lon_cpr_odd : lon_cpr_even;
+
+    int nl    = cpr_nl(lat);
+    int zones = std::max(odd_is_newer ? nl - 1 : nl, 1);   // number of lon zones in the newer frame
+    double dlon = 360.0 / zones;
+
+    double m = std::floor(lon_cpr_even * (nl - 1) - lon_cpr_odd * nl + 0.5);
+    double lon = dlon * (cpr_mod(m, zones) + lon_cpr);
+
+    if (lon >= 180.0) lon -= 360.0;   // convert [0, 360) to [-180, 180)
+
+    return Position{lat, lon};
 }

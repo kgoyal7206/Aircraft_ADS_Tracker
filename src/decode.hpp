@@ -17,6 +17,11 @@ struct Velocity {
     std::optional<int> vrate_fpm;
 };
 
+struct Position {
+    double lat_deg;
+    double lon_deg;
+};
+
 bool crc_ok(const Msg& msg);
 
 int get_df(const Msg& msg);
@@ -28,3 +33,14 @@ uint32_t get_icao(const Msg& msg);
 std::optional<std::string> get_callsign(const Msg& msg);  // TC 1-4
 std::optional<int> get_altitude(const Msg& msg);  // TC 9-18, feet
 std::optional<Velocity> get_velocity(const Msg& msg);  // TC 19
+
+// Airborne position (TC 9-18, 20-22) from one even and one odd CPR frame of
+// the same aircraft (globally unambiguous decoding). The position returned is
+// the one in the newer frame, so tell it which frame arrived last.
+// Returns nullopt if the frames are the wrong type/format, come from different
+// aircraft, or straddle a longitude-zone boundary (wait for a fresh pair).
+std::optional<Position> get_position(const Msg& even, const Msg& odd, bool odd_is_newer);
+
+// Number of longitude zones at a given latitude (the CPR "NL" function, 1-59).
+// Exposed because tests and the future CPR encoder/simulator need it.
+int cpr_nl(double lat_deg);

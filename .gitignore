@@ -1,0 +1,5 @@
+# Build outputs: generated from the source, so never commit them
+*.exe
+*.o
+*.obj
+build/
