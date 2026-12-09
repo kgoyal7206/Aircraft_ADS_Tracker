@@ -3,8 +3,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <optional>
-
 
 using Msg = std::array<uint8_t, 14>;
 
@@ -21,6 +19,8 @@ struct Position {
     double lat_deg;
     double lon_deg;
 };
+
+enum class CprFormat { Even, Odd };
 
 bool crc_ok(const Msg& msg);
 
@@ -40,6 +40,9 @@ std::optional<Velocity> get_velocity(const Msg& msg);  // TC 19
 // Returns nullopt if the frames are the wrong type/format, come from different
 // aircraft, or straddle a longitude-zone boundary (wait for a fresh pair).
 std::optional<Position> get_position(const Msg& even, const Msg& odd, bool odd_is_newer);
+
+// Even or odd CPR frame? nullopt if the message isn't an airborne position.
+std::optional<CprFormat> get_cpr_format(const Msg& msg);
 
 // Number of longitude zones at a given latitude (the CPR "NL" function, 1-59).
 // Exposed because tests and the future CPR encoder/simulator need it.

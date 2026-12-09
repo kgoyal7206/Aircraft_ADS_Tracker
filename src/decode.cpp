@@ -156,11 +156,16 @@ static bool is_airborne_position(const Msg& m) {
     return (tc >= 9 && tc <= 18) || (tc >= 20 && tc <= 22);
 }
 
+std::optional<CprFormat> get_cpr_format(const Msg& m) {
+    if (!is_airborne_position(m)) return std::nullopt;
+    return me(m, 22, 1) == 0 ? CprFormat::Even : CprFormat::Odd;
+}
+
 std::optional<Position> get_position(const Msg& even, const Msg& odd, bool odd_is_newer) {
     // 1. Sanity checks: right message type, right format bit, same aircraft
     if (!is_airborne_position(even) || !is_airborne_position(odd)) return std::nullopt;
-    if (me(even, 22, 1) != 0 || me(odd, 22, 1) != 1)              return std::nullopt;
-    if (get_icao(even) != get_icao(odd))                           return std::nullopt;
+    if (me(even, 22, 1) != 0 || me(odd, 22, 1) != 1) return std::nullopt;
+    if (get_icao(even) != get_icao(odd)) return std::nullopt;
 
     // 2. Raw CPR values as fractions in [0, 1)
     double lat_cpr_even = me(even, 23, 17) / CPR_SCALE;
@@ -186,7 +191,7 @@ std::optional<Position> get_position(const Msg& even, const Msg& odd, bool odd_i
     if (cpr_nl(lat_even) != cpr_nl(lat_odd)) return std::nullopt;
 
     // 4. Longitude: uses the latitude of the newer frame
-    double lat     = odd_is_newer ? lat_odd     : lat_even;
+    double lat = odd_is_newer ? lat_odd     : lat_even;
     double lon_cpr = odd_is_newer ? lon_cpr_odd : lon_cpr_even;
 
     int nl    = cpr_nl(lat);

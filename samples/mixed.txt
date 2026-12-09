@@ -1,0 +1,11 @@
+# Mixed traffic with timestamps, plus bad input that must be rejected
+0.0  8D40621D58C382D690C8AC2863A7   # 40621D even frame
+0.4  8D4840D6202CC371C32CE0576098   # 4840D6 callsign
+0.9  8D406B902015A678D4D220AA4BDA   # 406B90 callsign
+1.2  8D40621D58C386435CC412692AD6   # 40621D odd frame -> position
+1.5  8D485020994409940838175B284F   # 485020 ground speed
+2.0  8D4840D6202CC371C32CE0576099   # corrupted (last digit changed) -> bad CRC
+2.1  5D4840D6202CC371C32CE0576098   # DF11, not ADS-B
+2.2  8D4840D6202CC371                # too short
+2.3  8D4840D6202CC371C32CE05760ZZ   # not hex
+3.0  8D40621D58C382D690C8AC2863A7   # new even frame -> position updates again
