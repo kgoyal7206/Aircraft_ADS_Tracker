@@ -12,6 +12,7 @@ add_library(adsb STATIC
     src/encode.cpp
     src/kalman1d.cpp
     src/north_tracker.cpp
+    src/imm.cpp
 )
 target_include_directories(adsb PUBLIC src)
 
@@ -24,11 +25,17 @@ target_link_libraries(adsb_tests adsb)
 add_executable(adsb_kalman_tests tests/test_kalman1d.cpp)
 target_link_libraries(adsb_kalman_tests adsb)
 
-# Demo (not a pass/fail test): raw vs Kalman on simulated flights.
-# Plot with: python scripts/plot_kalman_demo.py
-add_executable(adsb_kalman_demo tests/kalman_demo.cpp)
-target_link_libraries(adsb_kalman_demo adsb)
+add_executable(adsb_imm_tests tests/test_imm.cpp)
+target_link_libraries(adsb_imm_tests adsb)
+
+# Demos (not pass/fail tests): simulated flights, raw vs Kalman.
+# Run from the project folder, then plot with: python demos/plot_demos.py
+foreach(demo demo1_straight_raw demo2_straight_kalman demo3_turn_kalman demo4_turn_imm)
+    add_executable(${demo} demos/${demo}.cpp)
+    target_link_libraries(${demo} adsb)
+endforeach()
 
 enable_testing()
 add_test(NAME adsb_tests COMMAND adsb_tests)
 add_test(NAME adsb_kalman_tests COMMAND adsb_kalman_tests)
+add_test(NAME adsb_imm_tests COMMAND adsb_imm_tests)
