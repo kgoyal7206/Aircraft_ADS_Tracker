@@ -15,18 +15,21 @@ static uint32_t me(const Msg& m, int start, int len){
     return bits(m, 32 + start, len); 
 }
 
-bool crc_ok(const Msg& m) {
+uint32_t compute_crc(const Msg& m) {
     uint32_t crc = 0;
     for (int i = 0; i < 11; ++i) {
         crc ^= uint32_t(m[i]) << 16;
         for (int b = 0; b < 8; ++b) {
             crc <<= 1;
-            if (crc & 0x1000000) crc ^= 0x1FFF409; 
+            if (crc & 0x1000000) crc ^= 0x1FFF409;
+        }
     }
-    }
+    return crc & 0xFFFFFF;
+}
+
+bool crc_ok(const Msg& m) {
     uint32_t parity = (m[11] << 16) | (m[12] << 8) | m[13];
-    return (crc & 0xFFFFFF) == parity; 
-    
+    return compute_crc(m) == parity;
 }
 int get_df(const Msg& m){ 
     return m[0] >> 3; 

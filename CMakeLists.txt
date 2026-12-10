@@ -9,6 +9,9 @@ add_library(adsb STATIC
     src/decode.cpp
     src/hex.cpp
     src/position_decode_pair.cpp
+    src/encode.cpp
+    src/kalman1d.cpp
+    src/north_tracker.cpp
 )
 target_include_directories(adsb PUBLIC src)
 
@@ -18,5 +21,14 @@ target_link_libraries(adsb_tracker adsb)
 add_executable(adsb_tests tests/test_main.cpp)
 target_link_libraries(adsb_tests adsb)
 
+add_executable(adsb_kalman_tests tests/test_kalman1d.cpp)
+target_link_libraries(adsb_kalman_tests adsb)
+
+# Demo (not a pass/fail test): raw vs Kalman on simulated flights.
+# Plot with: python scripts/plot_kalman_demo.py
+add_executable(adsb_kalman_demo tests/kalman_demo.cpp)
+target_link_libraries(adsb_kalman_demo adsb)
+
 enable_testing()
 add_test(NAME adsb_tests COMMAND adsb_tests)
+add_test(NAME adsb_kalman_tests COMMAND adsb_kalman_tests)

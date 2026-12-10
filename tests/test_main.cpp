@@ -47,6 +47,7 @@ static const MessageTest MESSAGES[] = {
     {"8DA05F219B06B6AF189400CBC33F", 0xA05F21, 19, nullptr,   {},     375.0,  243.98, -2304},  // airspeed
 };
 
+
 static void run_message_tests() {
     for (const MessageTest& t : MESSAGES) {
         auto m = parse_hex(t.hex);

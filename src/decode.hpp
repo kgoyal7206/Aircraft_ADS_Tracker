@@ -22,6 +22,8 @@ struct Position {
 
 enum class CprFormat { Even, Odd };
 
+// CRC of the first 88 bits (what the last 24 bits should contain)
+uint32_t compute_crc(const Msg& msg);
 bool crc_ok(const Msg& msg);
 
 int get_df(const Msg& msg);
